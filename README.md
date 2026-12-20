@@ -1,141 +1,486 @@
-# RoadResilience AI
+# RoadResilience
+### A WebGIS for Road Network Criticality, Structural Vulnerability and Population Disconnection in Bonn, Germany
 
-**Road network criticality and population vulnerability WebGIS for Bonn, Germany.**
+RoadResilience AI is a geospatial network analysis and visualization platform developed to investigate how disruptions to individual roads or combinations of roads can affect network connectivity and the population that depends on it.
 
-An interactive dashboard that identifies the road links whose failure would disconnect parts of Bonn's street network, and shows how many people would be cut off. It combines a FastAPI/NetworkX backend with a React/OpenLayers map frontend, and implements the deterministic critical-link method of Vodák et al. (2019).
+The project combines graph-theoretic algorithms, population-aware network analysis and an interactive WebGIS to identify structurally important road links, evaluate network vulnerability and examine potential disconnection scenarios across Bonn, Germany.
 
-![Dashboard overview](docs/screenshots/01-dashboard-overview.png)
+Rather than treating every road equally, the platform considers both the structural role of a road in the network and the population that could be affected when connectivity is lost.
 
-## Features
+---
 
-- **Four map modes:** Network, Criticality, Vulnerability and Cut Sets.
-- **Criticality classification** of 7,891 analysed roads (Very High, High, Lower / Not Identified) with class filters.
-- **Vulnerability analysis** by network efficiency loss, with a ranked table of the most vulnerable roads.
-- **Cut-set explorer:** browse all 3,213 minimal cut sets (single-link and two-link), search by ID, and rank by people cut off.
-- **Disconnection visualization:** select a cut set to see the removed roads in red, each resulting network component in its own color, and the disconnected nodes as markers. Components are recomputed from the real graph topology, not inferred from summary numbers.
-- **Built-in verification:** the recomputed component count, sizes and people cut off are compared against the research CSV and reported in the side panel.
-- **Exports:** download the map as a PNG (with title banner and legend), the filtered cut-set table as CSV, or the full result of one cut set as CSV.
+## Application Preview
 
-## Screenshots
+The application provides an interactive map for exploring the road network and its analysis results.
 
-| Criticality map | Cut-set explorer |
-| --- | --- |
-| ![Criticality](docs/screenshots/02-criticality-map.png) | ![Explorer](docs/screenshots/03-cutset-explorer.png) |
+### 1. Bonn Road Network
 
-| Single-link cut set | Two-link cut set |
-| --- | --- |
-| ![Single-link](docs/screenshots/04-single-link-cutset.png) | ![Two-link](docs/screenshots/05-two-link-cutset.png) |
+![Bonn road network overview](docs/overview_1.png)
 
-## The study network
+### 2. Road Criticality Analysis
 
-| | |
-| --- | --- |
-| Nodes | 5,820 |
+![Road criticality analysis](docs/bonn_criticality_2026-12-20.png)
+
+### 3. Population Vulnerability Analysis
+
+![Population vulnerability analysis](docs/bonn_vulnerability_2026-12-20.png)
+
+### 4. Minimal Cut Set Analysis – Cut Set 329
+
+![Minimal cut set 329](docs/bonn_cutsets_cutset_329_2026-12-20.png)
+
+### 5. Minimal Cut Set Analysis – Cut Set 2115
+
+![Minimal cut set 2115](docs/bonn_cutsets_cutset_2115_2026-12-20.png)
+
+---
+
+## Project Objectives
+
+The main objective is to understand how road-network structure influences accessibility and population connectivity under potential road disruptions.
+
+The project focuses on five questions:
+
+- Which roads play the most important structural role in maintaining network connectivity?
+- Which road links are critical because their removal can disconnect parts of the network?
+- How does network efficiency change when important roads become unavailable?
+- Which combinations of road failures can divide the network into disconnected components?
+- How many people could be affected by these potential network disruptions?
+
+The resulting analysis provides a foundation for road-network resilience assessment, infrastructure planning and population-aware transport analysis.
+
+---
+
+## Study Area and Network Dataset
+
+<text>**Study area:** Bonn, North Rhine-Westphalia, Germany</text>
+
+The current analysis uses a population-enhanced road network prepared for Bonn.
+
+| Network characteristic | Value |
+|---|---:|
+| Study area | Bonn, Germany |
+| Graph representation | Directed MultiDiGraph |
+| Total nodes | 5,820 |
 | Directed edges | 13,775 |
 | Undirected analysis roads | 7,891 |
-| Population | 321,413 |
-| Minimal cut sets | 3,213 (1,513 single-link, 1,700 two-link) |
+| Population represented | 321,413 |
+| Nodes with population attributes | 4,884 |
+| Nodes without population attributes | 936 |
 
-The network is directed in its original form, but the research analysis uses undirected road connectivity. Component calculations in this project follow the same undirected assumption.
+The network is represented as a graph, where intersections and network locations form vertices and road segments form edges. Population attributes are associated with network nodes to support population-impact calculations.
 
-## Tech stack
+The directed network preserves the original road-network structure, while selected analyses use an undirected representation where appropriate.
 
-- **Frontend:** React, Vite, OpenLayers
-- **Backend:** Python, FastAPI
-- **Network analysis:** NetworkX, pandas, Shapely
-- **Basemaps:** Mapbox (requires a free access token)
+*Population values are associated with the prepared network and should be interpreted as model inputs rather than direct measurements of the number of people affected by an actual road closure.*
 
-## Project structure
+---
 
-```
+## Analytical Methods and Algorithms
+
+The analytical framework is based on graph theory and network resilience methods. It follows the critical-link and network-breakup concepts presented in Vodák et al. (2019), with additional population-oriented analysis.
+
+### 1. Road Network Preparation
+
+The original road graph is processed to support consistent network analysis.
+
+Main operations include:
+
+- Loading and validating the road graph.
+- Preserving node and edge attributes.
+- Handling directed and undirected graph representations.
+- Extracting road lengths and network connectivity information.
+- Associating population attributes with network nodes.
+- Preparing edge identifiers for linking analytical results to geographic features.
+
+This preparation ensures that algorithmic results can be related back to individual road segments in the WebGIS.
+
+### 2. Minimum Spanning Tree Analysis
+
+A minimum spanning tree (MST) is calculated to examine the minimum-length set of connections required to maintain connectivity in a connected, undirected representation of the network.
+
+The MST provides a structural reference for understanding how the network can remain connected using a subset of its roads.
+
+It is used as part of the network-structure analysis and supports the identification of important connections and potential weak points.
+
+### 3. Critical Road Link Identification
+
+Critical-link analysis examines the consequences of removing individual road connections.
+
+The analysis focuses on structural importance, including:
+
+- Identification of bridge edges.
+- Detection of roads whose removal disconnects the network.
+- Assessment of changes in network connectivity.
+- Classification of road links according to their structural criticality.
+
+Bridge detection is particularly useful because a bridge is an edge whose removal increases the number of connected components in an undirected graph.
+
+### 4. Network Vulnerability and Efficiency Loss
+
+Network vulnerability analysis investigates how the removal of important links changes the structure and performance of the road network.
+
+The framework evaluates network connectivity and efficiency under potential disruption scenarios.
+
+This makes it possible to distinguish roads that are important for maintaining network structure from roads whose removal has a more limited effect.
+
+### 5. Minimal Cut Set Analysis
+
+A minimal cut set is a set of road links whose simultaneous removal disconnects a network, where no proper subset of that set is sufficient to produce the same disconnection.
+
+The implementation investigates:
+
+- Single-link minimal cut sets.
+- Two-link minimal cut sets.
+- Network breakup scenarios.
+- Connected components resulting from link removals.
+- The relationship between cut sets and affected population.
+
+The current benchmark dataset contains:
+
+| Cut set category | Number of results |
+|---|---:|
+| Single-link cut sets | 1,513 |
+| Two-link cut sets | 1,700 |
+| **Total** | **3,213** |
+
+The WebGIS allows individual cut sets to be explored spatially, making it easier to understand which road combinations can produce network fragmentation.
+
+### 6. Connected Component Analysis
+
+After a disruption scenario is applied, connected-component analysis identifies the separate parts of the road network that remain connected.
+
+This provides the basis for examining:
+
+- Network fragmentation.
+- Isolated network sections.
+- Changes in connectivity.
+- Population associated with disconnected components.
+
+### 7. Population Impact Assessment
+
+The project extends structural network analysis by incorporating population information.
+
+For each relevant disruption scenario, population attributes are used to estimate the population associated with affected or disconnected network components.
+
+This introduces a human-impact perspective into road-network criticality assessment.
+
+**Important:** Population cut-off values are graph-based estimates. They do not represent observed evacuation numbers, confirmed inaccessible residents or a complete door-to-door accessibility assessment.
+
+---
+
+## Interactive WebGIS
+
+The frontend provides a geographic interface for exploring the network and its analytical outputs.
+
+The current application includes four principal analysis views:
+
+| View | Purpose |
+|---|---|
+| Network | Explore the Bonn road network. |
+| Criticality | Visualize structurally important road links. |
+| Vulnerability | Explore network vulnerability and disruption impacts. |
+| Cut Sets | Investigate single-link and two-link disconnection scenarios. |
+
+The interface connects the spatial representation of roads with the results generated by the backend algorithms.
+
+---
+
+## Technology Stack
+
+| Component | Technologies |
+|---|---|
+| Frontend | React, Vite, JavaScript |
+| Mapping | OpenLayers, Mapbox |
+| Backend | Python, FastAPI |
+| Network analysis | NetworkX |
+| Geospatial processing | GeoPandas, Shapely |
+| Data exchange | REST API, JSON, CSV |
+| Testing | pytest |
+| Version control | Git, GitHub |
+
+### Architecture
+
+The project follows a modular full-stack architecture:
+
+1. **Data layer:** Road-network and population datasets.
+2. **Algorithm layer:** Graph preparation, critical-link analysis, spanning trees and minimal cut sets.
+3. **Backend layer:** FastAPI endpoints for serving network summaries and analysis results.
+4. **Frontend layer:** React-based WebGIS for interactive spatial exploration.
+
+---
+
+## Project Structure
+
+```text
 RoadResilience-AI/
+│
 ├── backend/
 │   └── app/
-│       └── main.py          # FastAPI app and analysis endpoints
+│       ├── algorithms/
+│       │   ├── __init__.py
+│       │   ├── analyze_bonn_network.py
+│       │   ├── analyze_bonn_short_cycles.py
+│       │   ├── benchmark_bonn_cut_sets.py
+│       │   ├── cut_sets.py
+│       │   ├── graph_utils.py
+│       │   ├── prepare_bonn_network.py
+│       │   └── short_cycles.py
+│       │
+│       └── main.py
+│
+├── data/
+│   ├── algorithm_baseline/
+│   └── road_edge_mapping.csv
+│
+├── docs/
+│   ├── overview_1.png
+│   ├── bonn_criticality_2026-12-20.png
+│   ├── bonn_vulnerability_2026-12-20.png
+│   ├── bonn_cutsets_cutset_329_2026-12-20.png
+│   └── bonn_cutsets_cutset_2115_2026-12-20.png
+│
 ├── frontend/
 │   ├── src/
-│   │   ├── App.jsx
-│   │   └── App.css
+│   ├── package.json
 │   └── .env.example
-├── data/
-│   └── road_edge_mapping.csv
-├── docs/
-│   └── screenshots/
+│
+├── tests/
+│   ├── test_cut_sets.py
+│   ├── test_cut_sets_bruteforce.py
+│   ├── test_cut_sets_production.py
+│   ├── test_graph_utils.py
+│   └── test_short_cycles.py
+│
 ├── requirements.txt
+├── validate_road_algorithms.py
+├── .gitignore
 └── README.md
 ```
 
-Adjust the tree above if your folders differ.
+---
 
-## Getting started
+## Getting Started
 
-### 1. Backend
+### Requirements
+
+- Python 3.10 or later (use a version compatible with the installed project dependencies).
+- Node.js and npm.
+- Git.
+- A Mapbox access token for frontend functionality that requires Mapbox.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/areej12345io/road-network-criticality-webgis.git
+
+cd road-network-criticality-webgis
+```
+
+### 2. Set Up the Backend
+
+Create a virtual environment:
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-
-cd backend/app
-uvicorn main:app --reload
 ```
 
-The API runs at `http://127.0.0.1:8000`. On start-up it validates the data files and prints checks such as `Unresolved removed-edge IDs: 0`.
+Activate it on Windows:
 
-### 2. Frontend
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Install the Python dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Start the FastAPI application:
+
+```bash
+cd backend/app
+python -m uvicorn main:app --reload
+```
+
+The backend should be available at:
+
+```text
+http://127.0.0.1:8000
+```
+
+Interactive API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### 3. Set Up the Frontend
+
+Open a second terminal and navigate to the frontend:
 
 ```bash
 cd frontend
-cp .env.example .env             # then add your Mapbox token
+```
+
+Install dependencies:
+
+```bash
 npm install
+```
+
+Create a local environment file from the example:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Add your own Mapbox token to the environment file if required:
+
+```env
+VITE_MAPBOX_TOKEN=your_mapbox_access_token
+```
+
+Start the development server:
+
+```bash
 npm run dev
 ```
 
-Open the URL Vite prints (usually `http://localhost:5173`).
+The Vite development server will display the local application URL in the terminal.
 
-## Data
+**Security:** Never commit your `.env` file or expose private access tokens in the repository.
 
-The analysis data is **not included in this repository** by default (the network graph is a large pickle file). The backend expects these files, located relative to the project root as set in `main.py`:
+---
 
-| File | Purpose |
-| --- | --- |
-| `street_network_data_w_population/bonn_streets.pkl` | Bonn road graph (NetworkX `MultiDiGraph`) with node population |
-| `street_network_data/bonn_results/critical_link_results/Critical_Link_Classification.csv` | Criticality classification |
-| `street_network_data/bonn_results/network_vulnerability_results/Network_Vulnerability_Results_Complete.csv` | Efficiency-loss results |
-| `street_network_data/bonn_results/paper_algorithm_results/Road_Ranking_Population.csv` | Population ranking |
-| `street_network_data/bonn_results/cut_set_results/Minimal_Cut_Set_Results.csv` | Minimal cut sets |
-| `data/road_edge_mapping.csv` | Analysis-road to original-graph mapping |
+## API Endpoints
 
-> **Security note:** the graph is loaded with Python's `pickle`. Only load pickle files you created or trust.
-
-## API
+The backend exposes REST endpoints for accessing network information and analytical results.
 
 | Endpoint | Description |
-| --- | --- |
-| `GET /health` | Service and data status |
-| `GET /api/network/summary` | Network statistics |
-| `GET /api/analysis/summary` | Criticality and vulnerability summary |
-| `GET /api/analysis/roads` | Analysed roads as GeoJSON |
-| `GET /api/analysis/criticality` | Criticality class counts |
-| `GET /api/analysis/vulnerability` | Roads ranked by efficiency loss |
-| `GET /api/analysis/cut-sets` | All cut-set records with resolved road IDs |
-| `GET /api/analysis/cut-sets/{cut_set_id}` | Real component membership, disconnected nodes and verification for one cut set |
+|---|---|
+| `GET /health` | Backend health check. |
+| `GET /api/network/summary` | Network statistics. |
+| `GET /api/analysis/summary` | Summary of available analysis results. |
+| `GET /api/analysis/roads` | Road-network features. |
+| `GET /api/analysis/criticality` | Critical-link analysis. |
+| `GET /api/analysis/vulnerability` | Network vulnerability results. |
+| `GET /api/analysis/cut-sets` | Minimal cut set results. |
+| `GET /api/analysis/cut-sets/{cut_set_id}` | Details of an individual cut set. |
 
-Interactive docs are available at `http://127.0.0.1:8000/docs`.
+---
 
-## Method
+## Data Availability
 
-The critical-link analysis follows:
+The GitHub repository contains the application source code, selected baseline analytical outputs and documentation.
 
-> Vodák, R., et al. (2019). *A deterministic approach for rapid identification of the critical links in networks.* PLOS ONE 14(7): e0219658.
+The complete Bonn road graph and all generated analysis datasets are not included in the repository.
 
-Single-link and two-link minimal cut sets are identified, and for each one the road links are removed together before connected components are recalculated on the undirected network.
+To reproduce the complete analysis, the corresponding input network and required output files must be made available locally.
 
-## Acknowledgements and attribution
+Examples of expected analysis inputs include:
 
-- Road network data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL).
-- Basemap tiles © Mapbox.
+- Prepared Bonn road-network graph.
+- Population-enhanced network attributes.
+- Critical-link and bridge-road results.
+- Minimum spanning tree results.
+- Minimal cut set results.
+- Road-edge mapping data.
+- Vulnerability and population-impact outputs.
+
+The backend requires its configured input files to be present at the expected locations before all analysis endpoints can return complete results.
+
+---
+
+## Testing and Validation
+
+The project includes automated tests for important graph-analysis components.
+
+The test suite covers:
+
+- Graph utility functions.
+- Minimal cut set identification.
+- Brute-force comparison of cut set results.
+- Production cut set implementation.
+- Short-cycle analysis.
+
+Run the tests from the project root:
+
+```bash
+pytest tests/ -v
+```
+
+Additional validation scripts are included to support verification of the road-network algorithms.
+
+---
+
+## Research Background
+
+The critical-link and network-breakup methodology draws on the following research:
+
+Vodák, R., et al. (2019). *Research on critical links and network breakup in road networks.*
+
+The implementation builds on graph-theoretic concepts and adapts the analysis to a population-enhanced road network for Bonn.
+
+The project is also intended as a practical exploration of how network science and geospatial technologies can be combined in an interactive decision-support environment.
+
+---
+
+## Current Scope and Limitations
+
+The current implementation is a research and development platform.
+
+Some important limitations should be considered:
+
+- Population impact depends on the quality and spatial representation of population attributes.
+- A graph-based disconnection does not automatically imply that a real-world location is completely inaccessible.
+- The current analysis does not fully model travel-time changes, traffic assignment, congestion or emergency response.
+- Results depend on the topology and completeness of the underlying road network.
+- Full reproduction requires datasets that are not distributed with the source repository.
+
+These limitations provide opportunities for further research and development.
+
+---
+
+## Future Development
+
+Planned extensions include:
+
+- Integration of machine-learning methods for network vulnerability assessment.
+- AI-assisted identification of high-risk road segments.
+- Scenario-based road disruption simulation.
+- More detailed population accessibility analysis.
+- Travel-time and alternative-route assessment.
+- Additional interactive analysis and reporting tools.
+- Integration of further geospatial and demographic datasets.
+
+The immediate priority is to establish and validate the graph-theoretic analysis and its integration with the WebGIS before introducing predictive AI components.
+
+---
+
+## Author
+
+**Areej Fatima**
+
+MSc Geodetic Engineering
+University of Bonn, Germany
+
+Background in Remote Sensing, GIS, WebGIS development, GNSS and geospatial data analysis.
+
+- GitHub: https://github.com/areej12345io
+- LinkedIn: https://linkedin.com/in/areej-fatima-98aa4b219
+
+---
+
+## Acknowledgements
+
+This project was developed as part of academic work on advanced algorithms and road-network resilience.
+
+OpenStreetMap contributors are acknowledged for their contributions to the underlying geographic road-network data, where applicable.
+
+---
 
 ## License
 
-Add your license here (for example MIT) and include a `LICENSE` file.
+No open-source license has been assigned yet. All rights remain with the author unless a license is added to the repository.
