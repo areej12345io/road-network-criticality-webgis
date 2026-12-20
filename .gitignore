@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Secrets and local config (never commit tokens)
+.env
+.env.local
+.env.*.local
+
+# Large data / graphs (add back deliberately if you want them in the repo)
+*.pkl
+*.pickle
+street_network_data/
+street_network_data_w_population/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Environment files and secrets
+.env.*
+!.env.example
+
+# Geospatial datasets and generated outputs
+*.tif
+*.tiff
+*.gpkg
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.geojson
+*.parquet
+*.joblib
+
+# Generated frontend and Python files
+coverage/
+htmlcov/
+build/
