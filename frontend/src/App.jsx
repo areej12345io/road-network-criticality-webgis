@@ -13,6 +13,7 @@ import { fromLonLat } from "ol/proj";
 import { getLength } from "ol/sphere";
 import "ol/ol.css";
 import "./App.css";
+import Chatbot from "./components/Chatbot";
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN;
 const API = "http://127.0.0.1:8000";
@@ -2050,6 +2051,8 @@ function App() {
           <span>Map data © OpenStreetMap contributors · © Mapbox</span>
         </footer>
       </main>
+      <Chatbot />
+
     </div>
   );
 }

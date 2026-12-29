@@ -9,11 +9,13 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from shapely.geometry import LineString, mapping
-
-
+from app.schemas.chat import ChatRequest
+from app.services.chatbot import generate_response
 # =====================================================
 # APPLICATION CONFIGURATION
 # =====================================================
+
+
 
 app = FastAPI(
     title="RoadResilience AI",
@@ -1161,3 +1163,87 @@ def cut_set_detail(cut_set_id: str):
         },
         "verification": verification
     }
+# =====================================================
+# ROAD RESILIENCE CHATBOT
+# =====================================================
+
+@app.post("/api/chat")
+def chat(request: ChatRequest):
+
+    # Collect verified information from existing analysis functions.
+    # Collect verified information from existing analysis functions.
+    network = network_summary()
+    summary = analysis_summary()
+    vulnerability = vulnerability_analysis(limit=1)
+
+    # Enrich vulnerability records with original road names.
+    vulnerability_records = vulnerability["records"]
+
+    for record in vulnerability_records:
+        identifier = road_id(record)
+        analysis = ANALYSIS_ROADS.get(identifier)
+
+        if analysis:
+            record["road_name"] = safe_value(
+                analysis["ranking"].get("road_name")
+            )
+        else:
+            record["road_name"] = None
+
+    data = {
+        "nodes": network["total_nodes"],
+        "directed_edges": network["total_edges"],
+        "analysis_roads": summary["total_analysis_roads"],
+        "total_population": TOTAL_ANALYSIS_POPULATION,
+        "summary": summary,
+        "vulnerability": vulnerability_records
+    }
+    data = {
+        "nodes": network["total_nodes"],
+        "directed_edges": network["total_edges"],
+        "analysis_roads": summary["total_analysis_roads"],
+        "total_population": TOTAL_ANALYSIS_POPULATION,
+        "summary": summary,
+        "vulnerability": vulnerability["records"]
+    }
+
+    # Generate a deterministic chatbot response.
+    result = generate_response(request.message, data)
+
+    # Retrieve actual details for an individual cut set.
+    if result["intent"] == "cut_set_detail":
+
+        cut_set_id = result.get("cut_set_id")
+
+        try:
+            details = cut_set_detail(cut_set_id)
+
+            result["cut_set_details"] = {
+                "cut_set_id": details["cut_set_id"],
+                "removed_roads": details["removed_roads"],
+                "components": details["components"],
+                "computed": details["computed"],
+                "verification": details["verification"]
+            }
+
+            removed_roads = ", ".join(
+                road["road_name"]
+                for road in details["removed_roads"]
+            )
+
+            result["answer"] = (
+                f"Cut set {cut_set_id} removes the following road(s): "
+                f"{removed_roads}. "
+                f"The removal creates "
+                f"{len(details['components'])} network components. "
+                f"It disconnects {details['computed']['nodes_cut_off']} "
+                f"nodes containing "
+                f"{details['computed']['people_cut_off']:,.0f} people."
+            )
+
+        except HTTPException as exc:
+            result["answer"] = (
+                f"I couldn't retrieve cut set {cut_set_id}: {exc.detail}"
+            )
+
+    return result
