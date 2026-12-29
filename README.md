@@ -443,19 +443,19 @@ These limitations provide opportunities for further research and development.
 
 ---
 
-## Future Development
-
+Implemented Feature
+- Integrated an AI-assisted chatbot into the WebGIS to support interactive, question-based access to road-network analysis results, including network statistics, criticality, vulnerability, population impacts, and cut-set analysis.
+  
+Future Development
 Planned extensions include:
-
 - Integration of machine-learning methods for network vulnerability assessment.
-- AI-assisted identification of high-risk road segments.
+- AI-assisted identification of high-risk road segments using predictive models.
 - Scenario-based road disruption simulation.
 - More detailed population accessibility analysis.
 - Travel-time and alternative-route assessment.
 - Additional interactive analysis and reporting tools.
 - Integration of further geospatial and demographic datasets.
-
-The immediate priority is to establish and validate the graph-theoretic analysis and its integration with the WebGIS before introducing predictive AI components.
+The immediate priority remains establishing and validating the graph-theoretic analysis and its integration with the WebGIS before introducing predictive AI components.
 
 ---
 
